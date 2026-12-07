@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearMind — Smoke Free Style Recovery Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #263349;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-dark: #059669;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 760px; margin: 0 auto; line-height: 1.5; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 12px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    header h1 span { color: var(--green); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center;
+    }
+    .btn:hover { border-color: var(--green); }
+    .btn-primary { background: var(--green); color: #06281e; border: none; }
+    .btn-primary:hover { background: var(--green-dark); color: #fff; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; }
+    .tab {
+      padding: 8px 16px; border-radius: 999px; background: var(--card); color: var(--muted);
+      border: 1px solid var(--border); cursor: pointer; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+    }
+    .tab.active { background: var(--green); color: #052e16; border-color: var(--green); }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; margin-bottom: 16px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .badge-pill {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: var(--green);
+    }
+    .badge-pill.blue { background: rgba(56, 189, 248, 0.15); color: var(--blue); }
+
+    .timer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; margin: 14px 0; }
+    .time-box { background: var(--bg); padding: 10px 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .time-box .num { font-size: 1.45rem; font-weight: 800; color: var(--text); }
+    .time-box .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+
+    .stat-row { display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.9rem; }
+    .stat-val { font-weight: 700; color: var(--green); }
+
+    .health-item { margin-bottom: 16px; }
+    .health-top { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; font-weight: 600; }
+    .health-desc { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .progress-bg { width: 100%; height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); border-radius: 999px; transition: width 0.5s ease; }
+
+    .badges-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .milestone {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center;
+      opacity: 0.45;
+    }
+    .milestone.unlocked { opacity: 1; border-color: var(--green); background: rgba(16, 185, 129, 0.08); }
+    .milestone .icon { font-size: 1.8rem; margin-bottom: 6px; }
+    .milestone .m-title { font-weight: 700; font-size: 0.9rem; }
+    .milestone .m-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.9rem;
+    }
+    .craving-item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin-top: 10px; font-size: 0.85rem;
+    }
+    .craving-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; margin-bottom: 4px; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; width: 100%; max-width: 440px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1><span>●</span> ClearMind Tracker</h1>
+    <div class="header-actions">
+      <a href="index.html" class="btn">← Home</a>
+      <button class="btn" onclick="openSettings()">⚙ Settings</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('dashboard', this)">Dashboard</button>
+    <button class="tab" onclick="switchTab('health', this)">Brain & Body Recovery</button>
+    <button class="tab" onclick="switchTab('badges', this)">Milestones</button>
+    <button class="tab" onclick="switchTab('cravings', this)">Craving & Fog Log</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="section active">
+    <div class="grid-2">
+      <!-- Marijuana Timer -->
+      <div class="card">
+        <div class="card-header">
+          <strong>Cannabis-Free Timer</strong>
+          <span class="badge-pill blue">Active Reset</span>
+        </div>
+        <div class="timer-grid" id="mj-timer">
+          <div class="time-box"><div class="num" id="mj-d">0</div><div class="lbl">Days</div></div>
+          <div class="time-box"><div class="num" id="mj-h">0</div><div class="lbl">Hours</div></div>
+          <div class="time-box"><div class="num" id="mj-m">0</div><div class="lbl">Mins</div></div>
+          <div class="time-box"><div class="num" id="mj-s">0</div><div class="lbl">Secs</div></div>
+        </div>
+        <div class="stat-row">
+          <span>Money Saved:</span>
+          <span class="stat-val" id="mj-money">₹0</span>
+        </div>
+      </div>
+
+      <!-- Cigarette Timer -->
+      <div class="card">
+        <div class="card-header">
+          <strong>Nicotine-Free Streak</strong>
+          <span class="badge-pill">90+ Days Strong</span>
+        </div>
+        <div class="timer-grid" id="cig-timer">
+          <div class="time-box"><div class="num" id="cig-d">90</div><div class="lbl">Days</div></div>
+          <div class="time-box"><div class="num" id="cig-h">0</div><div class="lbl">Hours</div></div>
+          <div class="time-box"><div class="num" id="cig-m">0</div><div class="lbl">Mins</div></div>
+          <div class="time-box"><div class="num" id="cig-s">0</div><div class="lbl">Secs</div></div>
+        </div>
+        <div class="stat-row">
+          <span>Money Saved:</span>
+          <span class="stat-val" id="cig-money">₹0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <strong>Combined Financial & Life Wins</strong>
+      </div>
+      <div class="stat-row" style="border:none; padding-top:0;">
+        <span>Total Cash Kept in Your Pocket:</span>
+        <span class="stat-val" style="font-size:1.2rem;" id="total-money">₹0</span>
+      </div>
+      <div class="stat-row" style="margin-top:8px;">
+        <span>Cigarettes Not Smoked (est.):</span>
+        <span class="stat-val" id="cigs-avoided">0</span>
+      </div>
+      <div class="stat-row" style="margin-top:8px;">
+        <span>Current Phase Focus:</span>
+        <span style="color:var(--blue); font-weight:600;" id="phase-label">72-Hour Withdrawal & Sleep Reset</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEALTH & COGNITIVE RECOVERY -->
+  <div id="health" class="section">
+    <div class="card">
+      <h3 style="margin-bottom:14px;">Cannabis & Nicotine Recovery Timelines</h3>
+      <div id="health-list"></div>
+    </div>
+  </div>
+
+  <!-- MILESTONES -->
+  <div id="badges" class="section">
+    <div class="card">
+      <h3 style="margin-bottom:14px;">Unlocked & Upcoming Badges</h3>
+      <div class="badges-grid" id="badges-grid"></div>
+    </div>
+  </div>
+
+  <!-- CRAVING LOG -->
+  <div id="cravings" class="section">
+    <div class="card">
+      <h3 style="margin-bottom:12px;">Log a Craving or Trigger (Beats Impulse)</h3>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Trigger</label>
+          <select id="c-trigger">
+            <option>Work Stress / Toxic Manager</option>
+            <option>Restlessness / Boredom</option>
+            <option>Trouble Sleeping</option>
+            <option>Habitual Time of Day</option>
+            <option>Brain Fog / Frustration</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Intensity (1 = Mild, 10 = Intense)</label>
+          <input type="number" id="c-intensity" min="1" max="10" value="6" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>What did you do instead? (Walk, cold water, deep breaths, slept)</label>
+        <input type="text" id="c-action" placeholder="e.g., Drank ice water and stepped onto the balcony for 5 mins" />
+      </div>
+      <button class="btn btn-primary" onclick="addCraving()">Log & Beat Craving</button>
+    </div>
+
+    <div class="card">
+      <h3>Past Cravings Overcome (<span id="craving-count">0</span>)</h3>
+      <div id="craving-list"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <h3 style="margin-bottom:14px;">Tracker Settings</h3>
+      <div class="form-group">
+        <label>Marijuana Quit Date & Time</label>
+        <input type="datetime-local" id="set-mj-date" />
+      </div>
+      <div class="form-group">
+        <label>Daily Marijuana Spend (₹ INR)</label>
+        <input type="number" id="set-mj-cost" />
+      </div>
+      <div class="form-group">
+        <label>Cigarette Quit Date & Time (Defaults to 90 days ago)</label>
+        <input type="datetime-local" id="set-cig-date" />
+      </div>
+      <div class="form-group">
+        <label>Daily Cigarette Spend (₹ INR)</label>
+        <input type="number" id="set-cig-cost" />
+      </div>
+      <div class="form-group">
+        <label>Cigarettes Smoked Per Day Previously</label>
+        <input type="number" id="set-cig-count" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+        <button class="btn" onclick="closeSettings()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const now = new Date();
+    const defaultMj = new Date(now.getTime() - 12 * 3600 * 1000); // 12 hours ago default
+    const defaultCig = new Date(now.getTime() - 90 * 24 * 3600 * 1000); // 90 days ago
+
+    let state = JSON.parse(localStorage.getItem('clearmind_v1')) || {
+      mjQuit: defaultMj.toISOString().slice(0, 16),
+      mjDailyCost: 300,
+      cigQuit: defaultCig.toISOString().slice(0, 16),
+      cigDailyCost: 250,
+      cigPerDay: 12,
+      cravings: []
+    };
+
+    function saveState() {
+      localStorage.setItem('clearmind_v1', JSON.stringify(state));
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function openSettings() {
+      document.getElementById('set-mj-date').value = state.mjQuit;
+      document.getElementById('set-mj-cost').value = state.mjDailyCost;
+      document.getElementById('set-cig-date').value = state.cigQuit;
+      document.getElementById('set-cig-cost').value = state.cigDailyCost;
+      document.getElementById('set-cig-count').value = state.cigPerDay;
+      document.getElementById('settings-modal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settings-modal').classList.remove('open');
+    }
+
+    function saveSettings() {
+      state.mjQuit = document.getElementById('set-mj-date').value;
+      state.mjDailyCost = Number(document.getElementById('set-mj-cost').value) || 0;
+      state.cigQuit = document.getElementById('set-cig-date').value;
+      state.cigDailyCost = Number(document.getElementById('set-cig-cost').value) || 0;
+      state.cigPerDay = Number(document.getElementById('set-cig-count').value) || 0;
+      saveState();
+      closeSettings();
+      updateAll();
+    }
+
+    function getBreakdown(startIso) {
+      const diff = Math.max(0, Date.now() - new Date(startIso).getTime());
+      const totalHours = diff / 3600000;
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      return { diff, totalHours, d, h, m, s };
+    }
+
+    const healthMilestones = [
+      { title: "THC Peak Withdrawal Clearance", desc: "Initial irritability, sweating, and acute cravings peak and begin dropping.", hours: 72, source: "mj" },
+      { title: "REM Sleep Architecture Rebound", desc: "Deep dream sleep returns, restoring overnight emotional and memory recovery.", hours: 168, source: "mj" },
+      { title: "CB1 Brain Receptor Regeneration", desc: "Cannabinoid receptors recover normal density; brain fog lifts noticeably.", hours: 672, source: "mj" },
+      { title: "Verbal Recall & Working Memory Speed", desc: "Faster word retrieval and sharper focus during high-pressure conversations.", hours: 1080, source: "mj" },
+      { title: "Dopamine Baseline Normalization", desc: "Natural motivation and satisfaction from career wins return without external hits.", hours: 1440, source: "mj" },
+      { title: "Nicotine Circulation & Lung Cilia Recovery", desc: "3-month milestone: lung function and oxygen delivery substantially improved.", hours: 2160, source: "cig" }
+    ];
+
+    const badgeList = [
+      { icon: "🛡️", title: "24 Hours Clean", sub: "First day off cannabis", hours: 24, source: "mj" },
+      { icon: "🔥", title: "72-Hour Hurdle", sub: "Passed peak withdrawal", hours: 72, source: "mj" },
+      { icon: "🌊", title: "1 Week Clear", sub: "7 full days cannabis-free", hours: 168, source: "mj" },
+      { icon: "🧠", title: "Fog Lifted", sub: "2 weeks mental clarity", hours: 336, source: "mj" },
+      { icon: "⚡", title: "30-Day Rewire", sub: "CB1 receptors restored", hours: 720, source: "mj" },
+      { icon: "🏆", title: "90 Days Smoke-Free", sub: "Beat nicotine addiction", hours: 2160, source: "cig" },
+      { icon: "🚀", title: "Dual Freedom", sub: "60 days zero smoke/THC", hours: 1440, source: "mj" }
+    ];
+
+    function updateAll() {
+      const mj = getBreakdown(state.mjQuit);
+      const cig = getBreakdown(state.cigQuit);
+
+      document.getElementById('mj-d').textContent = mj.d;
+      document.getElementById('mj-h').textContent = mj.h;
+      document.getElementById('mj-m').textContent = mj.m;
+      document.getElementById('mj-s').textContent = mj.s;
+
+      document.getElementById('cig-d').textContent = cig.d;
+      document.getElementById('cig-h').textContent = cig.h;
+      document.getElementById('cig-m').textContent = cig.m;
+      document.getElementById('cig-s').textContent = cig.s;
+
+      const mjSaved = Math.floor((mj.totalHours / 24) * state.mjDailyCost);
+      const cigSaved = Math.floor((cig.totalHours / 24) * state.cigDailyCost);
+      const cigsAvoided = Math.floor((cig.totalHours / 24) * state.cigPerDay);
+
+      document.getElementById('mj-money').textContent = "₹" + mjSaved.toLocaleString('en-IN');
+      document.getElementById('cig-money').textContent = "₹" + cigSaved.toLocaleString('en-IN');
+      document.getElementById('total-money').textContent = "₹" + (mjSaved + cigSaved).toLocaleString('en-IN');
+      document.getElementById('cigs-avoided').textContent = cigsAvoided.toLocaleString('en-IN');
+
+      // Phase label
+      let phase = "First 72 Hours: Rest & Nervous System Reset";
+      if (mj.totalHours >= 72 && mj.totalHours < 336) phase = "Week 1–2: REM Sleep & Appetite Stabilization";
+      else if (mj.totalHours >= 336 && mj.totalHours < 720) phase = "Week 2–4: Brain Fog Lifting & Verbal Sharpness";
+      else if (mj.totalHours >= 720) phase = "30+ Days: Full Dopamine & Career Momentum";
+      document.getElementById('phase-label').textContent = phase;
+
+      // Render health bars
+      const healthContainer = document.getElementById('health-list');
+      healthContainer.innerHTML = healthMilestones.map(item => {
+        const hrs = item.source === "mj" ? mj.totalHours : cig.totalHours;
+        const pct = Math.min(100, Math.round((hrs / item.hours) * 100));
+        return `
+          <div class="health-item">
+            <div class="health-top">
+              <span>${item.title}</span>
+              <span style="color:${pct === 100 ? 'var(--green)' : 'var(--blue)'}">${pct}%</span>
+            </div>
+            <div class="health-desc">${item.desc}</div>
+            <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      // Render badges
+      const badgesContainer = document.getElementById('badges-grid');
+      badgesContainer.innerHTML = badgeList.map(b => {
+        const hrs = b.source === "mj" ? mj.totalHours : cig.totalHours;
+        const unlocked = hrs >= b.hours;
+        return `
+          <div class="milestone ${unlocked ? 'unlocked' : ''}">
+            <div class="icon">${b.icon}</div>
+            <div class="m-title">${b.title}</div>
+            <div class="m-sub">${unlocked ? 'Unlocked!' : b.sub}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addCraving() {
+      const trigger = document.getElementById('c-trigger').value;
+      const intensity = document.getElementById('c-intensity').value;
+      const action = document.getElementById('c-action').value.trim() || "Stayed strong and let it pass";
+      state.cravings.unshift({
+        time: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        trigger, intensity, action
+      });
+      document.getElementById('c-action').value = '';
+      saveState();
+      renderCravings();
+    }
+
+    function renderCravings() {
+      document.getElementById('craving-count').textContent = state.cravings.length;
+      const list = document.getElementById('craving-list');
+      if (!state.cravings.length) {
+        list.innerHTML = '<p style="color:var(--muted); font-size:0.85rem; margin-top:8px;">No cravings logged yet. Whenever an urge hits, log it here instead of acting on it.</p>';
+        return;
+      }
+      list.innerHTML = state.cravings.map(c => `
+        <div class="craving-item">
+          <div class="craving-meta">
+            <span><strong>${c.trigger}</strong> • Intensity ${c.intensity}/10</span>
+            <span>${c.time}</span>
+          </div>
+          <div>✓ ${c.action}</div>
+        </div>
+      `).join('');
+    }
+
+    renderCravings();
+    updateAll();
+    setInterval(updateAll, 1000);
+  </script>
+</body>
+</html>

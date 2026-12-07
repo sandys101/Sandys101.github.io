@@ -3420,3 +3420,27 @@ body {
   font-size: 0.74rem;
   color: var(--text-muted);
 }
+
+
+/* ==========================================================================
+   CLEARMIND TRACKER BADGES & CARD SPACING
+   ========================================================================== */
+.nav-badge.tool {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.article-preview-card + .article-preview-card {
+  margin-top: 20px;
+}
+
+.preview-badge-tool {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
