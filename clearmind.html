@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ClearMind — Smoke Free Style Recovery Tracker</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -15,6 +16,7 @@
       --green-dark: #059669;
       --blue: #38bdf8;
       --amber: #f59e0b;
+      --red: #ef4444;
       --border: #334155;
     }
 
@@ -23,7 +25,7 @@
 
     header {
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 12px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+      padding: 12px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
     }
     header h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     header h1 span { color: var(--green); }
@@ -31,11 +33,53 @@
     .btn {
       background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
       padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
-      text-decoration: none; display: inline-flex; align-items: center;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
     .btn:hover { border-color: var(--green); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--green); color: #06281e; border: none; }
     .btn-primary:hover { background: var(--green-dark); color: #fff; }
+    .btn-google {
+      background: #ffffff; color: #1f2937; border: 1px solid #e2e8f0;
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .btn-google:hover { background: #f1f5f9; border-color: var(--blue); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    /* Google Account & Drive Sync Bar */
+    .account-bar {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 18px; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .account-info { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--green);
+      object-fit: cover; flex-shrink: 0; background: var(--bg);
+    }
+    .avatar-placeholder {
+      width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; flex-shrink: 0;
+    }
+    .account-text { min-width: 0; }
+    .account-name { font-size: 0.95rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .account-sub { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14); color: var(--green);
+    }
+    .sync-pill.syncing { background: rgba(56, 189, 248, 0.14); color: var(--blue); }
+    .sync-pill.warn { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
+    .account-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .setup-notice {
+      width: 100%; font-size: 0.78rem; color: var(--amber);
+      background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 8px; padding: 8px 12px; margin-top: 2px;
+    }
+    .setup-notice code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
 
     .tabs { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; }
     .tab {
@@ -103,18 +147,25 @@
       align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
-    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; width: 100%; max-width: 440px; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+    .hint { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
   </style>
 </head>
 <body>
 
   <header>
-    <h1><span>●</span> ClearMind Tracker</h1>
+    <h1 id="page-title"><span>●</span> ClearMind Tracker</h1>
     <div class="header-actions">
       <a href="index.html" class="btn">← Home</a>
       <button class="btn" onclick="openSettings()">⚙ Settings</button>
     </div>
   </header>
+
+  <!-- GOOGLE ACCOUNT & DRIVE SYNC BAR -->
+  <div class="account-bar" id="account-bar">
+    <!-- Rendered dynamically by renderAccountBar() -->
+  </div>
 
   <div class="tabs">
     <button class="tab active" onclick="switchTab('dashboard', this)">Dashboard</button>
@@ -255,6 +306,17 @@
         <label>Cigarettes Smoked Per Day Previously</label>
         <input type="number" id="set-cig-count" />
       </div>
+
+      <hr class="divider" />
+
+      <div class="form-group">
+        <label>Google OAuth Client ID (Optional browser override)</label>
+        <input type="text" id="set-google-client-id" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+        <p class="hint">
+          Leave blank if already configured in <code>clearmind.html</code>. Used for Google Sign-In &amp; private Google Drive sync.
+        </p>
+      </div>
+
       <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
         <button class="btn" onclick="closeSettings()">Cancel</button>
         <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
@@ -263,23 +325,444 @@
   </div>
 
   <script>
-    const now = new Date();
-    const defaultMj = new Date(now.getTime() - 12 * 3600 * 1000); // 12 hours ago default
-    const defaultCig = new Date(now.getTime() - 90 * 24 * 3600 * 1000); // 90 days ago
+    /* ======================================================================
+       GOOGLE OAUTH 2.0 CONFIGURATION
+       Replace the placeholder below with your Google Cloud OAuth Client ID
+       from https://console.cloud.google.com/apis/credentials
+       Authorized JavaScript origins: https://sandys101.in
+       ====================================================================== */
+    const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
+    const GOOGLE_SCOPES = 'openid profile email https://www.googleapis.com/auth/drive.appdata';
+    const DRIVE_FILE_NAME = 'clearmind-state.json';
 
-    let state = JSON.parse(localStorage.getItem('clearmind_v1')) || {
-      mjQuit: defaultMj.toISOString().slice(0, 16),
-      mjDailyCost: 300,
-      cigQuit: defaultCig.toISOString().slice(0, 16),
-      cigDailyCost: 250,
-      cigPerDay: 12,
-      cravings: []
-    };
+    const STORAGE_KEY_GUEST = 'clearmind_v1';
+    const STORAGE_KEY_USER_PREFIX = 'clearmind_v1_user_';
+    const STORAGE_KEY_PROFILE = 'clearmind_google_profile';
+    const STORAGE_KEY_CLIENT_OVERRIDE = 'clearmind_google_client_id_override';
+    const SESSION_KEY_TOKEN = 'clearmind_google_token';
 
-    function saveState() {
-      localStorage.setItem('clearmind_v1', JSON.stringify(state));
+    function toLocalInputValue(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function createDefaultState() {
+      const now = new Date();
+      const defaultMj = new Date(now.getTime() - 12 * 3600 * 1000);
+      const defaultCig = new Date(now.getTime() - 90 * 24 * 3600 * 1000);
+      return {
+        mjQuit: toLocalInputValue(defaultMj),
+        mjDailyCost: 300,
+        cigQuit: toLocalInputValue(defaultCig),
+        cigDailyCost: 250,
+        cigPerDay: 12,
+        cravings: [],
+        updatedAt: 0,
+        hasUserEdits: false
+      };
+    }
+
+    function getActiveClientId() {
+      const override = (localStorage.getItem(STORAGE_KEY_CLIENT_OVERRIDE) || '').trim();
+      if (override) return override;
+      return GOOGLE_CLIENT_ID;
+    }
+
+    function isClientIdConfigured() {
+      const cid = getActiveClientId();
+      return Boolean(cid && !cid.startsWith('YOUR_GOOGLE_CLIENT_ID') && cid.endsWith('.apps.googleusercontent.com'));
+    }
+
+    let currentUser = JSON.parse(localStorage.getItem(STORAGE_KEY_PROFILE) || 'null');
+    let tokenState = JSON.parse(sessionStorage.getItem(SESSION_KEY_TOKEN) || 'null');
+    let driveFileId = null;
+    let syncStatus = 'local'; // 'local' | 'syncing' | 'synced' | 'reconnect' | 'error'
+    let syncErrorMessage = '';
+    let tokenClient = null;
+    let syncDebounceTimer = null;
+
+    function getStorageKeyForCurrentUser() {
+      if (currentUser && currentUser.sub) {
+        return STORAGE_KEY_USER_PREFIX + currentUser.sub;
+      }
+      return STORAGE_KEY_GUEST;
+    }
+
+    function loadLocalState() {
+      const key = getStorageKeyForCurrentUser();
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      if (saved) return saved;
+      if (currentUser && currentUser.sub) {
+        const guest = JSON.parse(localStorage.getItem(STORAGE_KEY_GUEST) || 'null');
+        if (guest && guest.hasUserEdits) return guest;
+      }
+      return createDefaultState();
+    }
+
+    let state = loadLocalState();
+
+    function hasValidToken() {
+      return Boolean(tokenState && tokenState.accessToken && Date.now() < (tokenState.expiresAt - 60000));
+    }
+
+    function persistLocalState() {
+      localStorage.setItem(getStorageKeyForCurrentUser(), JSON.stringify(state));
+    }
+
+    function saveState() {
+      state.updatedAt = Date.now();
+      state.hasUserEdits = true;
+      persistLocalState();
+
+      if (currentUser && currentUser.sub) {
+        if (hasValidToken()) {
+          scheduleDriveSync();
+        } else {
+          syncStatus = 'reconnect';
+          renderAccountBar();
+        }
+      }
+    }
+
+    /* ======================================================================
+       GOOGLE IDENTITY SERVICES & GOOGLE DRIVE APPDATA SYNC
+       ====================================================================== */
+    function initGoogleClient() {
+      if (!isClientIdConfigured()) return false;
+      if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
+
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: getActiveClientId(),
+        scope: GOOGLE_SCOPES,
+        callback: handleTokenResponse,
+        error_callback: (err) => {
+          syncStatus = currentUser ? 'reconnect' : 'local';
+          syncErrorMessage = (err && err.message) ? err.message : 'Google sign-in was cancelled or blocked.';
+          renderAccountBar();
+        }
+      });
+      return true;
+    }
+
+    function startGoogleSignIn(promptMode = 'select_account') {
+      syncErrorMessage = '';
+      if (!isClientIdConfigured()) {
+        syncErrorMessage = 'Google Client ID is not configured yet. Add it in Settings or clearmind.html.';
+        renderAccountBar();
+        return;
+      }
+      if (!tokenClient && !initGoogleClient()) {
+        syncErrorMessage = 'Google Identity script is still loading. Please try again in a second.';
+        renderAccountBar();
+        return;
+      }
+      tokenClient.requestAccessToken({ prompt: promptMode });
+    }
+
+    async function handleTokenResponse(resp) {
+      if (!resp || resp.error || !resp.access_token) {
+        syncStatus = currentUser ? 'reconnect' : 'local';
+        syncErrorMessage = (resp && resp.error_description) || 'Could not obtain Google access token.';
+        renderAccountBar();
+        return;
+      }
+
+      const expiresInSec = Number(resp.expires_in || 3600);
+      tokenState = {
+        accessToken: resp.access_token,
+        expiresAt: Date.now() + expiresInSec * 1000
+      };
+      sessionStorage.setItem(SESSION_KEY_TOKEN, JSON.stringify(tokenState));
+
+      syncStatus = 'syncing';
+      renderAccountBar();
+
+      try {
+        const userInfo = await fetchGoogleUserInfo(tokenState.accessToken);
+        currentUser = {
+          sub: userInfo.sub,
+          name: userInfo.name || 'Google User',
+          givenName: userInfo.given_name || (userInfo.name ? userInfo.name.split(' ')[0] : 'Friend'),
+          email: userInfo.email || '',
+          picture: userInfo.picture || ''
+        };
+        localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(currentUser));
+
+        // Switch active local state to this Google user's cache
+        state = loadLocalState();
+        await syncFromDrive();
+      } catch (err) {
+        console.error('Google sync error:', err);
+        syncStatus = 'error';
+        syncErrorMessage = err.message || 'Failed to sync with Google Drive.';
+        renderAccountBar();
+      }
+    }
+
+    async function fetchGoogleUserInfo(accessToken) {
+      const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (!res.ok) throw new Error('Unable to fetch Google profile.');
+      return res.json();
+    }
+
+    async function findDriveStateFile(accessToken) {
+      const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+      const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)&pageSize=1`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (res.status === 401) throw new Error('SESSION_EXPIRED');
+      if (!res.ok) throw new Error('Unable to read Google Drive AppData.');
+      const data = await res.json();
+      return (data.files && data.files.length > 0) ? data.files[0] : null;
+    }
+
+    async function downloadDriveStateFile(fileId, accessToken) {
+      const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (res.status === 401) throw new Error('SESSION_EXPIRED');
+      if (!res.ok) throw new Error('Unable to download tracker data from Google Drive.');
+      return res.json();
+    }
+
+    async function uploadDriveStateFile(accessToken) {
+      const metadata = {
+        name: DRIVE_FILE_NAME,
+        mimeType: 'application/json'
+      };
+      if (!driveFileId) {
+        metadata.parents = ['appDataFolder'];
+      }
+
+      const boundary = 'clearmind_sync_' + Math.random().toString(36).slice(2);
+      const body =
+        `--${boundary}\r\n` +
+        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\n` +
+        `Content-Type: application/json\r\n\r\n` +
+        `${JSON.stringify(state)}\r\n` +
+        `--${boundary}--`;
+
+      const endpoint = driveFileId
+        ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(driveFileId)}?uploadType=multipart`
+        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+
+      const res = await fetch(endpoint, {
+        method: driveFileId ? 'PATCH' : 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body
+      });
+
+      if (res.status === 401) throw new Error('SESSION_EXPIRED');
+      if (!res.ok) throw new Error('Failed to save tracker data to Google Drive.');
+      const result = await res.json();
+      if (result && result.id) driveFileId = result.id;
+    }
+
+    async function syncFromDrive() {
+      if (!hasValidToken()) {
+        syncStatus = 'reconnect';
+        renderAccountBar();
+        return;
+      }
+
+      syncStatus = 'syncing';
+      syncErrorMessage = '';
+      renderAccountBar();
+
+      try {
+        const fileMeta = await findDriveStateFile(tokenState.accessToken);
+        if (fileMeta) {
+          driveFileId = fileMeta.id;
+          const remoteState = await downloadDriveStateFile(driveFileId, tokenState.accessToken);
+          const remoteTime = Number(remoteState && remoteState.updatedAt) || 0;
+          const localTime = Number(state && state.updatedAt) || 0;
+
+          if (remoteState && remoteTime >= localTime) {
+            state = Object.assign(createDefaultState(), remoteState);
+            persistLocalState();
+          } else {
+            await uploadDriveStateFile(tokenState.accessToken);
+          }
+        } else {
+          driveFileId = null;
+          state.updatedAt = state.updatedAt || Date.now();
+          persistLocalState();
+          await uploadDriveStateFile(tokenState.accessToken);
+        }
+
+        syncStatus = 'synced';
+      } catch (err) {
+        if (err.message === 'SESSION_EXPIRED') {
+          sessionStorage.removeItem(SESSION_KEY_TOKEN);
+          tokenState = null;
+          syncStatus = 'reconnect';
+        } else {
+          syncStatus = 'error';
+          syncErrorMessage = err.message || 'Drive sync error.';
+        }
+      }
+
+      renderAccountBar();
+      renderCravings();
+      updateAll();
+    }
+
+    function scheduleDriveSync() {
+      clearTimeout(syncDebounceTimer);
+      syncStatus = 'syncing';
+      renderAccountBar();
+
+      syncDebounceTimer = setTimeout(async () => {
+        if (!hasValidToken()) {
+          syncStatus = 'reconnect';
+          renderAccountBar();
+          return;
+        }
+        try {
+          if (!driveFileId) {
+            const existing = await findDriveStateFile(tokenState.accessToken);
+            if (existing) driveFileId = existing.id;
+          }
+          await uploadDriveStateFile(tokenState.accessToken);
+          syncStatus = 'synced';
+          syncErrorMessage = '';
+        } catch (err) {
+          if (err.message === 'SESSION_EXPIRED') {
+            sessionStorage.removeItem(SESSION_KEY_TOKEN);
+            tokenState = null;
+            syncStatus = 'reconnect';
+          } else {
+            syncStatus = 'error';
+            syncErrorMessage = err.message || 'Could not save to Google Drive.';
+          }
+        }
+        renderAccountBar();
+      }, 600);
+    }
+
+    function signOutGoogle() {
+      clearTimeout(syncDebounceTimer);
+      if (tokenState && tokenState.accessToken && window.google && google.accounts && google.accounts.oauth2) {
+        try {
+          google.accounts.oauth2.revoke(tokenState.accessToken, () => {});
+        } catch (_) {}
+      }
+      currentUser = null;
+      tokenState = null;
+      driveFileId = null;
+      syncStatus = 'local';
+      syncErrorMessage = '';
+      localStorage.removeItem(STORAGE_KEY_PROFILE);
+      sessionStorage.removeItem(SESSION_KEY_TOKEN);
+
+      state = loadLocalState();
+      renderAccountBar();
+      renderCravings();
+      updateAll();
+    }
+
+    function googleLogoSvg() {
+      return `<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>`;
+    }
+
+    function renderAccountBar() {
+      const bar = document.getElementById('account-bar');
+      const titleEl = document.getElementById('page-title');
+
+      if (currentUser && currentUser.sub) {
+        const firstName = escapeHtml(currentUser.givenName || 'User');
+        titleEl.innerHTML = `<span>●</span> ${firstName}'s ClearMind`;
+
+        let pillHtml = '';
+        if (syncStatus === 'syncing') {
+          pillHtml = `<span class="sync-pill syncing">↻ Syncing with Google Drive…</span>`;
+        } else if (syncStatus === 'synced') {
+          pillHtml = `<span class="sync-pill">● Synced to Google Drive</span>`;
+        } else if (syncStatus === 'reconnect') {
+          pillHtml = `<span class="sync-pill warn">⚠ Reconnect to sync Drive</span>`;
+        } else if (syncStatus === 'error') {
+          pillHtml = `<span class="sync-pill warn">⚠ Sync paused (saved locally)</span>`;
+        } else {
+          pillHtml = `<span class="sync-pill">● Personal Profile Loaded</span>`;
+        }
+
+        const avatarHtml = currentUser.picture
+          ? `<img class="avatar" src="${escapeHtml(currentUser.picture)}" alt="${firstName}" referrerpolicy="no-referrer" />`
+          : `<div class="avatar-placeholder">${firstName.charAt(0).toUpperCase()}</div>`;
+
+        const syncBtnHtml = hasValidToken()
+          ? `<button class="btn btn-sm" onclick="syncFromDrive()">↻ Sync Now</button>`
+          : `<button class="btn-google btn-sm" onclick="startGoogleSignIn('')">${googleLogoSvg()} Reconnect Sync</button>`;
+
+        bar.innerHTML = `
+          <div class="account-info">
+            ${avatarHtml}
+            <div class="account-text">
+              <div class="account-name">Welcome back, ${escapeHtml(currentUser.name)}</div>
+              <div class="account-sub">
+                <span>${escapeHtml(currentUser.email)}</span>
+                ${pillHtml}
+              </div>
+            </div>
+          </div>
+          <div class="account-actions">
+            ${syncBtnHtml}
+            <button class="btn btn-sm" onclick="signOutGoogle()">Sign Out</button>
+          </div>
+          ${syncErrorMessage ? `<div class="setup-notice">${escapeHtml(syncErrorMessage)}</div>` : ''}
+        `;
+      } else {
+        titleEl.innerHTML = `<span>●</span> ClearMind Tracker`;
+        const configured = isClientIdConfigured();
+
+        bar.innerHTML = `
+          <div class="account-info">
+            <div class="avatar-placeholder">👤</div>
+            <div class="account-text">
+              <div class="account-name">Guest Mode (Browser-Local)</div>
+              <div class="account-sub">
+                <span>Sign in with Google to customize this tracker &amp; sync privately via Google Drive.</span>
+              </div>
+            </div>
+          </div>
+          <div class="account-actions">
+            <button class="btn-google" onclick="startGoogleSignIn('select_account')">
+              ${googleLogoSvg()}
+              <span>Sign in with Google</span>
+            </button>
+          </div>
+          ${!configured ? `<div class="setup-notice">Setup required for live Google Sign-In: set <code>GOOGLE_CLIENT_ID</code> in <code>clearmind.html</code> (or paste your OAuth Client ID in <strong>⚙ Settings</strong> to test).</div>` : ''}
+          ${syncErrorMessage && configured ? `<div class="setup-notice">${escapeHtml(syncErrorMessage)}</div>` : ''}
+        `;
+      }
+    }
+
+    /* ======================================================================
+       CORE TRACKER UI & CALCULATIONS
+       ====================================================================== */
     function switchTab(id, btn) {
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -293,6 +776,7 @@
       document.getElementById('set-cig-date').value = state.cigQuit;
       document.getElementById('set-cig-cost').value = state.cigDailyCost;
       document.getElementById('set-cig-count').value = state.cigPerDay;
+      document.getElementById('set-google-client-id').value = localStorage.getItem(STORAGE_KEY_CLIENT_OVERRIDE) || '';
       document.getElementById('settings-modal').classList.add('open');
     }
 
@@ -306,8 +790,20 @@
       state.cigQuit = document.getElementById('set-cig-date').value;
       state.cigDailyCost = Number(document.getElementById('set-cig-cost').value) || 0;
       state.cigPerDay = Number(document.getElementById('set-cig-count').value) || 0;
+
+      const cidInput = document.getElementById('set-google-client-id').value.trim();
+      if (cidInput) {
+        localStorage.setItem(STORAGE_KEY_CLIENT_OVERRIDE, cidInput);
+      } else {
+        localStorage.removeItem(STORAGE_KEY_CLIENT_OVERRIDE);
+      }
+      tokenClient = null;
+      syncErrorMessage = '';
+      initGoogleClient();
+
       saveState();
       closeSettings();
+      renderAccountBar();
       updateAll();
     }
 
@@ -425,17 +921,29 @@
       list.innerHTML = state.cravings.map(c => `
         <div class="craving-item">
           <div class="craving-meta">
-            <span><strong>${c.trigger}</strong> • Intensity ${c.intensity}/10</span>
-            <span>${c.time}</span>
+            <span><strong>${escapeHtml(c.trigger)}</strong> • Intensity ${escapeHtml(c.intensity)}/10</span>
+            <span>${escapeHtml(c.time)}</span>
           </div>
-          <div>✓ ${c.action}</div>
+          <div>✓ ${escapeHtml(c.action)}</div>
         </div>
       `).join('');
     }
 
+    // Boot
+    if (currentUser && currentUser.sub) {
+      syncStatus = hasValidToken() ? 'syncing' : 'reconnect';
+    }
+    renderAccountBar();
     renderCravings();
     updateAll();
     setInterval(updateAll, 1000);
+
+    window.addEventListener('load', () => {
+      initGoogleClient();
+      if (currentUser && currentUser.sub && hasValidToken()) {
+        syncFromDrive();
+      }
+    });
   </script>
 </body>
 </html>
