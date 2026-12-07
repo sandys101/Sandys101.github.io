@@ -479,7 +479,9 @@
       const expiresInSec = Number(resp.expires_in || 3600);
       tokenState = {
         accessToken: resp.access_token,
-        expiresAt: Date.now() + expiresInSec * 1000
+        expiresAt: Date.now() + expiresInSec * 1000,
+        hasDriveScope: !(window.google && google.accounts && google.accounts.oauth2 && google.accounts.oauth2.hasGrantedAllScopes)
+          || google.accounts.oauth2.hasGrantedAllScopes(resp, 'https://www.googleapis.com/auth/drive.appdata')
       };
       sessionStorage.setItem(SESSION_KEY_TOKEN, JSON.stringify(tokenState));
 
@@ -516,6 +518,15 @@
       return res.json();
     }
 
+    async function parseDriveError(res, fallbackMsg) {
+      try {
+        const errData = await res.json();
+        const apiMsg = errData && errData.error && errData.error.message;
+        if (apiMsg) return `Drive API (${res.status}): ${apiMsg}`;
+      } catch (_) {}
+      return `${fallbackMsg} (HTTP ${res.status})`;
+    }
+
     async function findDriveStateFile(accessToken) {
       const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
       const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)&pageSize=1`;
@@ -523,7 +534,7 @@
         headers: { Authorization: `Bearer ${accessToken}` }
       });
       if (res.status === 401) throw new Error('SESSION_EXPIRED');
-      if (!res.ok) throw new Error('Unable to read Google Drive AppData.');
+      if (!res.ok) throw new Error(await parseDriveError(res, 'Unable to read Google Drive AppData.'));
       const data = await res.json();
       return (data.files && data.files.length > 0) ? data.files[0] : null;
     }
@@ -534,7 +545,7 @@
         headers: { Authorization: `Bearer ${accessToken}` }
       });
       if (res.status === 401) throw new Error('SESSION_EXPIRED');
-      if (!res.ok) throw new Error('Unable to download tracker data from Google Drive.');
+      if (!res.ok) throw new Error(await parseDriveError(res, 'Unable to download tracker data from Google Drive.'));
       return res.json();
     }
 
@@ -571,7 +582,7 @@
       });
 
       if (res.status === 401) throw new Error('SESSION_EXPIRED');
-      if (!res.ok) throw new Error('Failed to save tracker data to Google Drive.');
+      if (!res.ok) throw new Error(await parseDriveError(res, 'Failed to save tracker data to Google Drive.'));
       const result = await res.json();
       if (result && result.id) driveFileId = result.id;
     }
@@ -579,6 +590,12 @@
     async function syncFromDrive() {
       if (!hasValidToken()) {
         syncStatus = 'reconnect';
+        renderAccountBar();
+        return;
+      }
+      if (tokenState.hasDriveScope === false) {
+        syncStatus = 'error';
+        syncErrorMessage = 'Google Drive permission was not checked during Sign-In. Sign out and sign back in, making sure to tick the Google Drive AppData box.';
         renderAccountBar();
         return;
       }
@@ -633,6 +650,12 @@
       syncDebounceTimer = setTimeout(async () => {
         if (!hasValidToken()) {
           syncStatus = 'reconnect';
+          renderAccountBar();
+          return;
+        }
+        if (tokenState.hasDriveScope === false) {
+          syncStatus = 'error';
+          syncErrorMessage = 'Google Drive permission was not checked during Sign-In. Sign out and sign back in, making sure to tick the Google Drive AppData box.';
           renderAccountBar();
           return;
         }
